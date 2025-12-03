@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qdla | Digital Reality from Kudla</title>
+    <meta name="description" content="Portfolio of Qdla - Premium Digital Solutions based in Mangalore">
+    <meta name="author" content="Qdla">
+    
+    <!-- Fonts -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@200,300,400,500,600,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- GSAP & Lenis -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <!-- Custom Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Manrope', 'sans-serif'],
+                        display: ['Clash Display', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        qdla: {
+                            bg: '#010103',
+                            surface: '#0A0A0C',
+                            text: '#ECECEC',
+                            muted: '#555555',
+                            border: '#1F1F1F',
+                            accent: '#00F0FF' /* Electric Cyan */
+                        }
+                    },
+                    transitionTimingFunction: {
+                        'fluid': 'cubic-bezier(0.16, 1, 0.3, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* --- Core Reset --- */
+        body {
+            background-color: #010103;
+            color: #ECECEC;
+            overflow-x: hidden;
+            cursor: none;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::selection {
+            background: rgba(0, 240, 255, 0.15);
+            color: #fff;
+        }
+
+        /* --- Cinematic Grain (Animated) --- */
+        .grain {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9000;
+            opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            mix-blend-mode: overlay;
+            animation: grainShift 6s steps(10) infinite;
+        }
+
+        @keyframes grainShift {
+            0% { transform: translate(0, 0); }
+            20% { transform: translate(-5%, 5%); }
+            40% { transform: translate(5%, -5%); }
+            60% { transform: translate(-5%, -5%); }
+            80% { transform: translate(5%, 5%); }
+            100% { transform: translate(0, 0); }
+        }
+
+        /* --- Advanced Cursor --- */
+        .cursor-dot {
+            position: fixed;
+            width: 4px;
+            height: 4px;
+            background: white;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: difference;
+        }
+        
+        .cursor-ring {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1), 
+                        height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+                        border-color 0.4s, background-color 0.4s;
+        }
+
+        /* Interaction States */
+        body.hover-interactive .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background: #00F0FF;
+        }
+        body.hover-interactive .cursor-ring {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.03);
+            border-color: rgba(255,255,255,0.1);
+            backdrop-filter: blur(1px);
+        }
+
+        /* --- Split-Screen Preloader --- */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 11000;
+            display: flex;
+            flex-direction: column;
+            pointer-events: none; 
+        }
+        .curtain-panel {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 50.5%; 
+            background: #010103;
+            z-index: 2;
+            transform-origin: center;
+        }
+        .curtain-top { top: 0; border-bottom: 1px solid #1A1A1A; }
+        .curtain-bottom { bottom: 0; border-top: 1px solid #1A1A1A; }
+        
+        .loader-ui {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            mix-blend-mode: difference;
+        }
+
+        /* --- WebGL Layer --- */
+        #webgl {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            /* No opacity reduction; control in shader for clarity */
+        }
+
+        /* --- Project Preview (Lag & Distort) --- */
+        .preview-wrapper {
+            position: fixed;
+            width: 400px;
+            height: 520px;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0;
+            top: 0;
+            left: 0;
+            /* Physics handled by GSAP */
+            transform: translate(-50%, -50%) scale(0.8);
+            overflow: hidden;
+            border-radius: 6px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.2);
+        }
+
+        /* --- Typography & Masks --- */
+        .reveal-mask {
+            overflow: hidden;
+            display: block;
+        }
+        .reveal-text {
+            display: block;
+            transform: translateY(120%);
+        }
+        
+        /* Glass Panel for Studio Section */
+        .glass-panel {
+            background: rgba(10, 10, 12, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div class="curtain-panel curtain-top"></div>
+        <div class="curtain-panel curtain-bottom"></div>
+        <div class="loader-ui">
+            <div class="flex items-center gap-4 mb-2">
+                <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                <span class="font-mono text-[10px] tracking-[0.3em] text-gray-400 uppercase">System Initializing</span>
+            </div>
+            <h1 class="font-display font-bold text-8xl md:text-9xl tracking-tighter text-white" id="loader-num">00</h1>
+        </div>
+    </div>
+
+    <!-- Grain -->
+    <div class="grain"></div>
+
+    <!-- Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring"></div>
+
+    <!-- Background -->
+    <div id="webgl"></div>
+
+    <!-- Project Preview -->
+    <div class="preview-wrapper">
+        <img src="" class="preview-img" alt="Work Preview">
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 w-full z-50 px-6 py-8 md:px-12 flex justify-between items-start mix-blend-exclusion text-white">
+        <a href="#" class="font-display font-semibold text-xl tracking-tight interactive magnetic-btn group">
+            <span class="magnetic-text">QDLA.</span>
+        </a>
+        
+        <div class="hidden md:flex gap-12 text-[11px] font-mono tracking-[0.2em] uppercase">
+            <a href="#work" class="interactive magnetic-btn group"><span class="magnetic-text group-hover:text-qdla-accent transition-colors">Work</span></a>
+            <a href="#studio" class="interactive magnetic-btn group"><span class="magnetic-text group-hover:text-qdla-accent transition-colors">Studio</span></a>
+            <a href="#contact" class="interactive magnetic-btn group"><span class="magnetic-text group-hover:text-qdla-accent transition-colors">Contact</span></a>
+        </div>
+
+        <button class="md:hidden interactive" id="mobile-toggle">
+            <i data-lucide="menu-shout" class="w-6 h-6"></i>
+        </button>
+    </nav>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="fixed inset-0 bg-qdla-bg z-40 flex flex-col justify-center px-8 translate-y-full transition-transform duration-[0.9s] cubic-bezier(0.16,1,0.3,1)">
+        <div class="flex flex-col gap-6 font-display text-6xl font-medium text-white">
+            <div class="overflow-hidden"><a href="#work" class="mobile-link block translate-y-full hover:text-qdla-accent transition-colors">WORK</a></div>
+            <div class="overflow-hidden"><a href="#studio" class="mobile-link block translate-y-full hover:text-qdla-accent transition-colors">STUDIO</a></div>
+            <div class="overflow-hidden"><a href="#contact" class="mobile-link block translate-y-full hover:text-qdla-accent transition-colors">CONTACT</a></div>
+        </div>
+        <button id="mobile-close" class="absolute top-8 right-6 text-white interactive">
+            <i data-lucide="x" class="w-8 h-8"></i>
+        </button>
+    </div>
+
+    <main id="smooth-wrapper">
+        <div id="smooth-content">
+
+            <!-- Hero -->
+            <section class="h-screen flex flex-col justify-center px-6 md:px-12 relative z-10 pt-24">
+                <div class="w-full relative">
+                    <div class="reveal-mask">
+                        <h1 class="font-display font-semibold text-[14vw] leading-[0.85] -tracking-[0.04em] text-white reveal-hero mix-blend-difference">
+                            DIGITAL
+                        </h1>
+                    </div>
+                    <div class="reveal-mask">
+                        <h1 class="font-display font-semibold text-[14vw] leading-[0.85] -tracking-[0.04em] text-gray-500 pl-[10vw] reveal-hero mix-blend-difference">
+                            REALITY
+                        </h1>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-end mt-32 border-t border-white/10 pt-8 reveal-fade opacity-0">
+                    <div class="font-mono text-[10px] text-gray-400 max-w-xs leading-relaxed uppercase tracking-wider">
+                        <p class="mb-1 text-white">Developed by Qdla © 2025</p>
+                        <p>Kudla (Mangalore), India</p>
+                    </div>
+                    <div class="hidden md:flex items-center gap-4">
+                        <span class="w-1.5 h-1.5 bg-qdla-accent rounded-full animate-pulse shadow-[0_0_10px_#00F0FF]"></span>
+                        <span class="font-mono text-[10px] tracking-[0.2em] text-white">SYSTEM ONLINE</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Projects -->
+            <section id="work" class="py-48 px-6 md:px-12 relative z-10">
+                <div class="flex items-end justify-between mb-24 border-b border-white/10 pb-4">
+                    <span class="font-mono text-[10px] tracking-[0.2em] text-gray-500">(01) SELECTED WORKS</span>
+                    <span class="font-mono text-[10px] tracking-[0.2em] text-gray-500">2024 — 2025</span>
+                </div>
+
+                <div class="flex flex-col w-full" id="project-list">
+                    <!-- Project 01 -->
+                    <div class="project-item py-16 border-b border-qdla-border group relative w-full cursor-none interactive"
+                         data-img="https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?q=80&w=2500&auto=format&fit=crop">
+                        <div class="flex flex-col md:flex-row md:items-baseline justify-between transition-all duration-500 group-hover:px-6 group-hover:opacity-40 hover:!opacity-100">
+                            <h2 class="font-display text-5xl md:text-8xl font-medium text-white transition-transform duration-500 origin-left group-hover:scale-[0.98]">
+                                Aether Finance
+                            </h2>
+                            <div class="flex gap-12 font-mono text-[10px] tracking-widest text-gray-500 mt-4 md:mt-0 uppercase">
+                                <span>Platform</span>
+                                <span>2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 02 -->
+                    <div class="project-item py-16 border-b border-qdla-border group relative w-full cursor-none interactive"
+                         data-img="https://images.unsplash.com/photo-1639322537228-f710d846310a?q=80&w=2500&auto=format&fit=crop">
+                        <div class="flex flex-col md:flex-row md:items-baseline justify-between transition-all duration-500 group-hover:px-6 group-hover:opacity-40 hover:!opacity-100">
+                            <h2 class="font-display text-5xl md:text-8xl font-medium text-white transition-transform duration-500 origin-left group-hover:scale-[0.98]">
+                                Onyx Protocol
+                            </h2>
+                            <div class="flex gap-12 font-mono text-[10px] tracking-widest text-gray-500 mt-4 md:mt-0 uppercase">
+                                <span>Web3</span>
+                                <span>2024</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 03 -->
+                    <div class="project-item py-16 border-b border-qdla-border group relative w-full cursor-none interactive"
+                         data-img="https://images.unsplash.com/photo-1605810230434-7631ac76ec81?q=80&w=2500&auto=format&fit=crop">
+                        <div class="flex flex-col md:flex-row md:items-baseline justify-between transition-all duration-500 group-hover:px-6 group-hover:opacity-40 hover:!opacity-100">
+                            <h2 class="font-display text-5xl md:text-8xl font-medium text-white transition-transform duration-500 origin-left group-hover:scale-[0.98]">
+                                Void Walker
+                            </h2>
+                            <div class="flex gap-12 font-mono text-[10px] tracking-widest text-gray-500 mt-4 md:mt-0 uppercase">
+                                <span>Immersive</span>
+                                <span>2023</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Project 04 -->
+                    <div class="project-item py-16 border-b border-qdla-border group relative w-full cursor-none interactive"
+                         data-img="https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=2500&auto=format&fit=crop">
+                        <div class="flex flex-col md:flex-row md:items-baseline justify-between transition-all duration-500 group-hover:px-6 group-hover:opacity-40 hover:!opacity-100">
+                            <h2 class="font-display text-5xl md:text-8xl font-medium text-white transition-transform duration-500 origin-left group-hover:scale-[0.98]">
+                                Cyber Core
+                            </h2>
+                            <div class="flex gap-12 font-mono text-[10px] tracking-widest text-gray-500 mt-4 md:mt-0 uppercase">
+                                <span>Direction</span>
+                                <span>2025</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Studio -->
+            <section id="studio" class="py-32 px-6 md:px-12 relative z-10">
+                <div class="glass-panel rounded-lg p-8 md:p-20">
+                    <div class="grid md:grid-cols-12 gap-16">
+                        <div class="md:col-span-4">
+                            <span class="font-mono text-[10px] tracking-[0.2em] text-gray-500 block mb-8">(02) PHILOSOPHY</span>
+                        </div>
+                        <div class="md:col-span-8">
+                            <p class="font-display text-3xl md:text-5xl font-normal leading-[1.1] mb-12 text-white">
+                                Born on the coast of Kudla. We fuse <span class="text-gray-500">natural rhythms</span> with digital precision.
+                            </p>
+                            
+                            <div class="grid md:grid-cols-2 gap-12 font-sans text-base text-gray-400 font-light leading-relaxed">
+                                <p>
+                                    Qdla is a forward-thinking startup founded by a team of MCA graduate web developers based in Kudla (Mangalore). We reject the generic. We build digital ecosystems that act as living extensions of your brand.
+                                </p>
+                                <p>
+                                    Inspired by the bioluminescent tides of the Arabian Sea, our work glows with hidden depth, fluidity, and interactivity.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-12 border-t border-white/10 mt-24 pt-12">
+                         <div>
+                            <h4 class="font-mono text-[10px] tracking-[0.2em] text-white mb-6">CAPABILITIES</h4>
+                            <ul class="text-xs text-gray-500 space-y-3 font-sans font-light uppercase tracking-wide">
+                                <li>Creative Direction</li>
+                                <li>WebGL Development</li>
+                                <li>Brand Identity</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="font-mono text-[10px] tracking-[0.2em] text-white mb-6">SECTORS</h4>
+                            <ul class="text-xs text-gray-500 space-y-3 font-sans font-light uppercase tracking-wide">
+                                <li>FinTech & Web3</li>
+                                <li>Architecture & Real Estate</li>
+                                <li>Fashion & Lifestyle</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer id="contact" class="min-h-screen flex flex-col justify-between p-6 md:p-12 relative z-10 bg-qdla-bg border-t border-white/5">
+                <div class="pt-24">
+                     <span class="font-mono text-[10px] tracking-[0.2em] text-gray-500 block mb-8">(03) INITIATE</span>
+                     <a href="mailto:hello@qdla.design" class="block w-fit group interactive magnetic-btn">
+                        <h2 class="font-display font-bold text-[13vw] leading-[0.8] text-white group-hover:text-qdla-accent transition-colors duration-500 magnetic-text">
+                            HELLO@
+                        </h2>
+                        <h2 class="font-display font-bold text-[13vw] leading-[0.8] text-white group-hover:text-qdla-accent transition-colors duration-500 ml-[10vw] magnetic-text">
+                            QDLA.
+                        </h2>
+                     </a>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-end gap-8 border-t border-white/10 pt-8">
+                    <div class="text-[10px] font-mono texta-gray-500 uppercase tracking-widest">
+                        <p>Developed by Qdla © 2025</p>
+                        <p>Kudla (Mangalore), India</p>
+                    </div>
+                    <div class="flex gap-8 text-[10px] font-mono text-white tracking-widest">
+                        <a href="#" class="hover:text-qdla-accent transition-colors interactive">TWITTER</a>
+                        <a href="#" class="hover:text-qdla-accent transition-colors interactive">INSTAGRAM</a>
+                        <a href="#" class="hover:text-qdla-accent transition-colors interactive">LINKEDIN</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script>
+        lucide.createIcons();
+
+        // --- 1. THEATRICAL PRELOADER ---
+        const preloader = document.getElementById('preloader');
+        const loaderNum = document.getElementById('loader-num');
+        
+        let loadProgress = 0;
+        const loadInterval = setInterval(() => {
+            loadProgress += Math.floor(Math.random() * 3) + 1;
+            if(loadProgress >= 100) {
+                loadProgress = 100;
+                clearInterval(loadInterval);
+                initReveal();
+            }
+            loaderNum.innerText = loadProgress.toString().padStart(2, '0');
+        }, 15);
+
+        function initReveal() {
+            const tl = gsap.timeline();
+            
+            tl.to('.loader-ui', { opacity: 0, duration: 0.6 })
+              .to('.curtain-top', { height: 0, duration: 1.4, ease: 'power4.inOut' }, 'open')
+              .to('.curtain-bottom', { height: 0, duration: 1.4, ease: 'power4.inOut' }, 'open')
+              .to('#preloader', { display: 'none' })
+              .from('.reveal-hero', { 
+                  y: '140%', 
+                  skewY: 5,
+                  duration: 1.8, 
+                  stagger: 0.15, 
+                  ease: 'power3.out' 
+              }, '-=0.8')
+              .to('.reveal-fade', { opacity: 1, duration: 1 }, '-=1');
+        }
+
+        // --- 2. SMOOTH SCROLL ---
+        let lenis;
+        if (typeof Lenis !== 'undefined') {
+            lenis = new Lenis({
+                lerp: 0.07, 
+                smoothTouch: false
+            });
+            function raf(time) {
+                lenis.raf(time);
+                requestAnimationFrame(raf);
+            }
+            requestAnimationFrame(raf);
+        }
+
+        // --- 3. MAGNETIC & CURSOR PHYSICS ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorRing = document.querySelector('.cursor-ring');
+        
+        // High-perf GSAP quickTo for mouse movement
+        const xTo = gsap.quickTo(cursorDot, "x", {duration: 0.1, ease: "power3"});
+        const yTo = gsap.quickTo(cursorDot, "y", {duration: 0.1, ease: "power3"});
+        const xRing = gsap.quickTo(cursorRing, "x", {duration: 0.4, ease: "power3"});
+        const yRing = gsap.quickTo(cursorRing, "y", {duration: 0.4, ease: "power3"});
+
+        window.addEventListener('mousemove', (e) => {
+            xTo(e.clientX);
+            yTo(e.clientY);
+            xRing(e.clientX);
+            yRing(e.clientY);
+        });
+
+        // Hover States
+        document.querySelectorAll('.interactive').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hover-interactive'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hover-interactive'));
+        });
+
+        // Magnetic Button Logic
+        document.querySelectorAll('.magnetic-btn').forEach(btn => {
+            const text = btn.querySelector('.magnetic-text');
+            
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                
+                // Button moves slightly
+                gsap.to(btn, { x: x * 0.2, y: y * 0.2, duration: 0.5, ease: 'power2.out' });
+                // Text moves more (Parallax)
+                if(text) gsap.to(text, { x: x * 0.4, y: y * 0.4, duration: 0.5, ease: 'power2.out' });
+            });
+
+            btn.addEventListener('mouseleave', () => {
+                gsap.to(btn, { x: 0, y: 0, duration: 1, ease: 'elastic.out(1, 0.3)' });
+                if(text) gsap.to(text, { x: 0, y: 0, duration: 1, ease: 'elastic.out(1, 0.3)' });
+            });
+        });
+
+        // --- 4. HACKER TEXT SCRAMBLE ---
+        const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        document.querySelectorAll(".scramble-text").forEach(element => {
+            element.addEventListener("mouseenter", event => {
+                let iteration = 0;
+                const originalText = event.target.dataset.text; 
+                clearInterval(event.target.interval);
+
+                event.target.interval = setInterval(() => {
+                    event.target.innerText = originalText
+                        .split("")
+                        .map((letter, index) => {
+                            if (index < iteration) return originalText[index];
+                            return letters[Math.floor(Math.random() * 26)];
+                        })
+                        .join("");
+
+                    if (iteration >= originalText.length) clearInterval(event.target.interval);
+                    iteration += 1 / 3;
+                }, 30);
+            });
+        });
+
+        // --- 5. KINETIC PROJECT PREVIEW ---
+        const previewWrap = document.querySelector('.preview-wrapper');
+        const previewImg = document.querySelector('.preview-img');
+        const projects = document.querySelectorAll('.project-item');
+        
+        let mousePos = { x: 0, y: 0 };
+        let currentPos = { x: 0, y: 0 };
+
+        window.addEventListener('mousemove', (e) => {
+            mousePos.x = e.clientX;
+            mousePos.y = e.clientY;
+        });
+
+        // Physics Loop for smooth drag and tilt
+        gsap.ticker.add(() => {
+            const dt = 0.1;
+            currentPos.x += (mousePos.x - currentPos.x) * dt;
+            currentPos.y += (mousePos.y - currentPos.y) * dt;
+            
+            const deltaX = mousePos.x - currentPos.x;
+            const rotate = deltaX * 0.05; // Tilt based on velocity
+
+            if(parseFloat(previewWrap.style.opacity) > 0.01) {
+                gsap.set(previewWrap, {
+                    x: currentPos.x,
+                    y: currentPos.y,
+                    rotation: rotate,
+                    skewX: -rotate * 0.5
+                });
+            }
+        });
+
+        projects.forEach(proj => {
+            proj.addEventListener('mouseenter', () => {
+                const src = proj.dataset.img;
+                previewImg.src = src;
+                gsap.to(previewWrap, { autoAlpha: 1, scale: 1, duration: 0.4, ease: 'power2.out' });
+                // Notify WebGL to slow down (using custom event or global var)
+                if(window.material) window.material.uniforms.uSpeed.value = 0.05;
+            });
+            
+            proj.addEventListener('mouseleave', () => {
+                gsap.to(previewWrap, { autoAlpha: 0, scale: 0.8, duration: 0.3, ease: 'power2.out' });
+                if(window.material) window.material.uniforms.uSpeed.value = 0.2;
+            });
+        });
+
+        // --- 6. MOBILE MENU ---
+        const mobileToggle = document.getElementById('mobile-toggle');
+        const mobileClose = document.getElementById('mobile-close');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const mobileLinks = document.querySelectorAll('.mobile-link span');
+
+        function toggleMenu(open) {
+            if(open) {
+                mobileMenu.style.transform = 'translateY(0)';
+                gsap.to(mobileLinks, { y: 0, duration: 1, stagger: 0.1, delay: 0.2, ease: 'power4.out' });
+            } else {
+                mobileMenu.style.transform = 'translateY(100%)';
+                gsap.to(mobileLinks, { y: '100%', duration: 0.5 });
+            }
+        }
+
+        mobileToggle.addEventListener('click', () => toggleMenu(true));
+        mobileClose.addEventListener('click', () => toggleMenu(false));
+        document.querySelectorAll('.mobile-link').forEach(l => l.parentElement.addEventListener('click', () => toggleMenu(false)));
+
+        // --- 7. WEBGL: "KUDLA CURRENT" (Curl Noise Flow) ---
+        function initWebGL() {
+            const container = document.getElementById('webgl');
+            if(!container || typeof THREE === 'undefined') return;
+
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x010103, 10, 60);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 0, 15);
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            const count = 8000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const sizes = new Float32Array(count);
+            const randomness = new Float32Array(count);
+
+            for (let i = 0; i < count; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 60;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 40;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 30;
+                
+                sizes[i] = Math.random();
+                randomness[i] = Math.random();
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+            geometry.setAttribute('aRandom', new THREE.BufferAttribute(randomness, 1));
+
+            // Shader: Curl Noise Approximation
+            window.material = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uSpeed: { value: 0.2 }, // Can be throttled by JS
+                    uMouse: { value: new THREE.Vector3(9999, 9999, 0) },
+                    uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+                },
+                vertexShader: `
+                    uniform float uTime;
+                    uniform float uSpeed;
+                    uniform vec3 uMouse;
+                    attribute float aSize;
+                    attribute float aRandom;
+                    varying float vAlpha;
+                    varying float vDist;
+
+                    // Simplex Noise 3D function (shortened)
+                    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+                    vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+                    vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+                    vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+                    
+                    float snoise(vec3 v) { 
+                        const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+                        const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+                        vec3 i  = floor(v + dot(v, C.yyy) );
+                        vec3 x0 = v - i + dot(i, C.xxx) ;
+                        vec3 g = step(x0.yzx, x0.xyz);
+                        vec3 l = 1.0 - g;
+                        vec3 i1 = min( g.xyz, l.zxy );
+                        vec3 i2 = max( g.xyz, l.zxy );
+                        vec3 x1 = x0 - i1 + C.xxx;
+                        vec3 x2 = x0 - i2 + C.yyy; // 2.0*C.x = 1/3 = C.y
+                        vec3 x3 = x0 - D.yyy;      // -1.0+3.0*C.x = -0.5 = -D.y
+                        i = mod289(i); 
+                        vec4 p = permute( permute( permute( 
+                                    i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+                                + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
+                                + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+                        float n_ = 0.142857142857; // 1.0/7.0
+                        vec3  ns = n_ * D.wyz - D.xzx;
+                        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);  //  mod(p,7*7)
+                        vec4 x_ = floor(j * ns.z);
+                        vec4 y_ = floor(j - 7.0 * x_ );    // mod(j,N)
+                        vec4 x = x_ *ns.x + ns.yyyy;
+                        vec4 y = y_ *ns.x + ns.yyyy;
+                        vec4 h = 1.0 - abs(x) - abs(y);
+                        vec4 b0 = vec4( x.xy, y.xy );
+                        vec4 b1 = vec4( x.zw, y.zw );
+                        vec4 s0 = floor(b0)*2.0 + 1.0;
+                        vec4 s1 = floor(b1)*2.0 + 1.0;
+                        vec4 sh = -step(h, vec4(0.0));
+                        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+                        vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+                        vec3 p0 = vec3(a0.xy,h.x);
+                        vec3 p1 = vec3(a0.zw,h.y);
+                        vec3 p2 = vec3(a1.xy,h.z);
+                        vec3 p3 = vec3(a1.zw,h.w);
+                        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+                        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+                        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+                        m = m * m;
+                        return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
+                                                    dot(p2,x2), dot(p3,x3) ) );
+                    }
+
+                    void main() {
+                        vec3 pos = position;
+                        
+                        // "Current" Logic using Noise
+                        float time = uTime * uSpeed;
+                        
+                        // Use noise to displace
+                        float noise = snoise(vec3(pos.x * 0.05, pos.y * 0.05, time));
+                        
+                        // Create swirl
+                        pos.x += cos(noise * 3.0 + time) * 0.5;
+                        pos.y += sin(noise * 3.0 + time) * 0.5;
+                        pos.z += noise * 2.0;
+
+                        // Mouse Repulsion (Simplified Planar)
+                        float dist = distance(pos.xy, uMouse.xy);
+                        float interaction = smoothstep(8.0, 0.0, dist);
+                        
+                        // Particles scatter away from mouse
+                        vec3 dir = normalize(pos - uMouse);
+                        pos += dir * interaction * 3.0;
+
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        
+                        // Size & Opacity
+                        gl_PointSize = (3.0 * aSize + 1.0) * (20.0 / -mvPosition.z);
+                        vAlpha = 0.3 + interaction * 0.7; // Glow on touch
+                        vDist = interaction;
+                    }
+                `,
+                fragmentShader: `
+                    varying float vAlpha;
+                    varying float vDist;
+
+                    void main() {
+                        float dist = distance(gl_PointCoord, vec2(0.5));
+                        if(dist > 0.5) discard;
+                        
+                        // Soft round particle
+                        float glow = 1.0 - (dist * 2.0);
+                        glow = pow(glow, 2.0);
+                        
+                        // Color: Ocean Blue to Cyan on interaction
+                        vec3 color = mix(vec3(0.1, 0.3, 0.5), vec3(0.0, 0.9, 1.0), vDist);
+                        
+                        gl_FragColor = vec4(color, vAlpha * glow);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            const particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            // Interaction
+            const mouse = new THREE.Vector3(0,0,0);
+            window.addEventListener('mousemove', (e) => {
+                // Map mouse to rough world coordinates at z=0
+                mouse.x = (e.clientX / window.innerWidth) * 40 - 20;
+                mouse.y = -(e.clientY / window.innerHeight) * 30 + 15;
+            });
+
+            const clock = new THREE.Clock();
+            function animate() {
+                const time = clock.getElapsedTime();
+                material.uniforms.uTime.value = time;
+                
+                // Lerp mouse for smooth trails
+                material.uniforms.uMouse.value.lerp(mouse, 0.1);
+
+                // Subtle camera float
+                camera.position.x = Math.sin(time * 0.1) * 0.5;
+                camera.lookAt(0,0,0);
+
+                renderer.render(scene, camera);
+                requestAnimationFrame(animate);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                material.uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+            });
+        }
+        initWebGL();
+
+    </script>
+</body>
+</html>
